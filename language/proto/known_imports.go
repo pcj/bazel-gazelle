@@ -20,7 +20,6 @@ type protoCSVEntry struct {
 }
 
 var knownImports map[string]*protoCSVEntry
-var knownProtoLibraryLabelByImportpath map[string]label.Label
 var knownGoProtoLibraryLabelByImportpath map[string]label.Label
 
 // knownImport returns the well-known proto_library label for a given proto
@@ -71,12 +70,10 @@ func mustParseProtoCSV() {
 	}
 
 	knownImports = make(map[string]*protoCSVEntry)
-	knownProtoLibraryLabelByImportpath = make(map[string]label.Label)
 	knownGoProtoLibraryLabelByImportpath = make(map[string]label.Label)
 
 	for _, imp := range imports {
 		knownImports[imp.filename] = imp
-		knownProtoLibraryLabelByImportpath[imp.importPath] = imp.protoLibraryLabel
 		knownGoProtoLibraryLabelByImportpath[imp.importPath] = imp.goProtoLibraryLabel
 	}
 }
