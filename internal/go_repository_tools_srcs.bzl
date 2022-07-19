@@ -80,6 +80,7 @@ GO_REPOSITORY_TOOLS_SRCS = [
 	Label("//language/proto:known_imports.go"),
 	Label("//language/proto:lang.go"),
 	Label("//language/proto:package.go"),
+	Label("//language/proto:proto_csv.go"),
 	Label("//language/proto:resolve.go"),
 	Label("//language:update.go"),
 	Label("//merger:BUILD.bazel"),

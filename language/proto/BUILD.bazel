@@ -14,9 +14,9 @@ go_library(
         "known_imports.go",
         "lang.go",
         "package.go",
+        "proto_csv.go",
         "resolve.go",
     ],
-    embedsrcs = ["proto.csv"],
     importpath = "github.com/bazelbuild/bazel-gazelle/language/proto",
     visibility = ["//visibility:public"],
     deps = [

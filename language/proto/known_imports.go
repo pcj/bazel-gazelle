@@ -9,9 +9,6 @@ import (
 	"github.com/bazelbuild/bazel-gazelle/label"
 )
 
-//go:embed proto.csv
-var protoCSVRaw string
-
 type protoCSVEntry struct {
 	filename            string
 	protoLibraryLabel   label.Label
