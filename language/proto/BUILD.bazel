@@ -1,37 +1,6 @@
 load("@io_bazel_rules_go//go:def.bzl", "go_library", "go_test")
-load("//language/proto/gen:def.bzl", "known_imports")
 
 # gazelle:exclude testdata
-
-known_imports(
-    name = "known_imports",
-    src = "proto.csv",
-    out = "known_imports.go",
-    key = 0,
-    package = "proto",
-    value = 1,
-    var = "knownImports",
-)
-
-known_imports(
-    name = "known_proto_imports",
-    src = "proto.csv",
-    out = "known_proto_imports.go",
-    key = 0,
-    package = "proto",
-    value = 3,
-    var = "knownProtoImports",
-)
-
-known_imports(
-    name = "known_go_imports",
-    src = "proto.csv",
-    out = "known_go_imports.go",
-    key = 2,
-    package = "proto",
-    value = 3,
-    var = "knownGoProtoImports",
-)
 
 go_library(
     name = "proto",
@@ -41,11 +10,8 @@ go_library(
         "fileinfo.go",
         "fix.go",
         "generate.go",
-        "kinds.go",
         "imports.go",
-        # "known_go_imports.go",
-        # "known_imports.go",
-        # "known_proto_imports.go",
+        "kinds.go",
         "lang.go",
         "package.go",
         "resolve.go",
