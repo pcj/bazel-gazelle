@@ -10,7 +10,7 @@ func TestMustParseCSV(t *testing.T) {
 	mustParseProtoCSV()
 }
 
-func BenchmarkParseCSV(b *testing.B) {
+func BenchmarkParseProtoCSV(b *testing.B) {
 	var result []*protoCSVEntry
 	var err error
 	for n := 0; n < b.N; n++ {
