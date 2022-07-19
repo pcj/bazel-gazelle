@@ -76,6 +76,7 @@ filegroup(
         "lang.go",
         "package.go",
         "proto.csv",
+        "proto_csv.go",
         "resolve.go",
         "resolve_test.go",
         "//language/proto/gen:all_files",
