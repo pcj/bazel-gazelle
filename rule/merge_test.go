@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/bazelbuild/bazel-gazelle/rule"
+	"github.com/bazelbuild/buildtools/build"
 	"github.com/google/go-cmp/cmp"
 )
 
@@ -39,11 +40,21 @@ func TestMergeRulesPrivateAttributes(t *testing.T) {
 }
 
 func TestMergeRules(t *testing.T) {
-	for name, tc := range map[string]struct {
-		src, dst  string
+	type testCase struct {
+		// setup is an optional prep function
+		setup func(t *testing.T, tc *testCase)
+		// srcRule and dstRule are the rules being submitted to MergeRules.
+		srcRule, dstRule *rule.Rule
+		// if srcRule or dstRule are nil, src (string) and dst (string) will be
+		// used to parse/load the rule.
+		src, dst string
+		// mergeable is the map submitted to MergeRules, if nil, "deps": true is
+		// used as a default.
 		mergeable map[string]bool
-		want      string
-	}{
+		// want is the desired formatted output
+		want string
+	}
+	for name, tc := range map[string]*testCase{
 		"degenerate": {
 			src:  `r()`,
 			dst:  `r()`,
@@ -107,7 +118,7 @@ r(
     ["src"],
 )`,
 		},
-		"strips src.deps after comment": {
+		"strips src.deps ?after comment": {
 			src: `
 r(
     name = "foo",
@@ -123,16 +134,100 @@ r(
     deps = ["src"],
 )`,
 		},
+		"merges src.deps list item before comments": {
+			src: `
+r(deps = [
+    # before-a
+    "a",
+    # before-b
+    "b",
+])`,
+			dst: `
+r(deps = [
+    # before-a
+    "a",
+])`,
+			want: `
+r(deps = [
+    # before-a
+    "a",
+    # before-b
+    "b",
+])
+`,
+		},
+		"prefer dst.deps list item before comment from dst": {
+			src: `
+r(deps = [
+    # before-a-src
+    "a",
+    # before-b
+    "b",
+])`,
+			dst: `
+r(deps = [
+    # before-a-dst
+    "a",
+])`,
+			want: `
+r(deps = [
+    # before-a-dst
+    "a",
+    # before-b
+    "b",
+])
+`,
+		},
+		"prefer dst.deps list item before comment from dst (non-parsed)": {
+			setup: func(t *testing.T, tc *testCase) {
+				tc.srcRule = rule.NewRule("r", "test")
+				tc.dstRule = rule.NewRule("r", "test")
+
+				srcA := &build.StringExpr{Value: "a"}
+				srcB := &build.StringExpr{Value: "b"}
+				dstA := &build.StringExpr{Value: "a"}
+				dstB := &build.StringExpr{Value: "b"}
+
+				// both src and dst have list item "a", dst is preferred, so
+				// this comment is discarded.
+				srcA.Comment().Before = []build.Comment{
+					{Token: "# before-a-src"},
+				}
+
+				tc.srcRule.SetAttr("deps", &build.ListExpr{
+					List: []build.Expr{srcA, srcB},
+				})
+				tc.dstRule.SetAttr("deps", &build.ListExpr{
+					List: []build.Expr{dstA, dstB},
+				})
+			},
+			want: `
+r(
+    name = "test",
+    deps = [
+        "a",
+        "b",
+    ],
+)
+`,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
+			if tc.setup != nil {
+				tc.setup(t, tc)
+			}
+			if tc.srcRule == nil {
+				tc.srcRule = mustLoadRule(t, tc.src)
+			}
+			if tc.dstRule == nil {
+				tc.dstRule = mustLoadRule(t, tc.dst)
+			}
 			if tc.mergeable == nil {
 				tc.mergeable = map[string]bool{"deps": true}
 			}
-			src := mustLoadRule(t, tc.src)
-			dst := mustLoadRule(t, tc.dst)
-			rule.MergeRules(src, dst, tc.mergeable, "<in-memory>")
+			rule.MergeRules(tc.srcRule, tc.dstRule, tc.mergeable, "<in-memory>")
 			want := strings.TrimSpace(tc.want)
-			got := ruleString(dst)
+			got := ruleString(tc.dstRule)
 			if diff := cmp.Diff(want, got); diff != "" {
 				t.Errorf("MergeRules() mismatch (-want +got):\n%s", diff)
 			}
