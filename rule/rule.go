@@ -713,6 +713,7 @@ func (l *Load) sync() {
 // Rule represents a rule statement within a build file.
 type Rule struct {
 	stmt
+	ident   *bzl.Ident
 	kind    bzl.Expr
 	args    []bzl.Expr
 	attrs   map[string]attrValue
@@ -757,17 +758,19 @@ func NewRule(kind, name string) *Rule {
 // is either `*bzl.DotExpr` or `*bzl.Ident`.
 //
 // For `myKind` kind it returns:
-//  &bzl.Ident{
-//      Name: "myKind"
-//  }
+//
+//	&bzl.Ident{
+//	    Name: "myKind"
+//	}
 //
 // For `myKind.inner` kind it returns:
-//  &bzl.DotExpr{
-//      Name: "inner",
-//      X: &bzl.Ident {
-//          Name: "myKind"
-//      }
-//  }
+//
+//	&bzl.DotExpr{
+//	    Name: "inner",
+//	    X: &bzl.Ident {
+//	        Name: "myKind"
+//	    }
+//	}
 func createDotExpr(kind string) bzl.Expr {
 	var expr bzl.Expr
 	parts := strings.Split(kind, ".")
@@ -794,14 +797,14 @@ func createDotExpr(kind string) bzl.Expr {
 	return expr
 }
 
-func isNestedDotOrIdent(expr bzl.Expr) bool {
-	if _, ok := expr.(*bzl.Ident); ok {
-		return true
+func isNestedDotOrIdent(expr bzl.Expr) (*bzl.Ident, bool) {
+	if x, ok := expr.(*bzl.Ident); ok {
+		return x, true
 	}
 
 	dot, ok := expr.(*bzl.DotExpr)
 	if !ok {
-		return false
+		return nil, false
 	}
 
 	return isNestedDotOrIdent(dot.X)
@@ -814,7 +817,8 @@ func ruleFromExpr(index int, expr bzl.Expr) *Rule {
 	}
 
 	kind := call.X
-	if !isNestedDotOrIdent(kind) {
+	ident, ok := isNestedDotOrIdent(kind)
+	if !ok {
 		return nil
 	}
 
@@ -834,11 +838,17 @@ func ruleFromExpr(index int, expr bzl.Expr) *Rule {
 			expr:     call,
 			comments: commentsFromExpr(expr),
 		},
+		ident:   ident,
 		kind:    kind,
 		args:    args,
 		attrs:   attrs,
 		private: map[string]interface{}{},
 	}
+}
+
+// CallIdent returns the call identifier
+func (r *Rule) CallIdent() *bzl.Ident {
+	return r.ident
 }
 
 // ShouldKeep returns whether the rule is marked with a "# keep" comment. Rules
